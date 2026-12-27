@@ -39,7 +39,6 @@ namespace osu.Game.Rulesets.Osu.Difficulty.Evaluators
             var osuHitObject = (OsuHitObject)osuCurrent.BaseObject;
 
             double scalingFactor = 52.0 / osuHitObject.Radius;
-            double smallDistNerf = 1.0;
             double cumulativeStrainTime = 0.0;
 
             double flashlightDifficulty = 0.0;
@@ -59,11 +58,7 @@ namespace osu.Game.Rulesets.Osu.Difficulty.Evaluators
 
                 double jumpDistance = (osuHitObject.StackedPosition - currentHitObject.StackedEndPosition).Length;
 
-                // We want to nerf objects that can be easily seen within the Flashlight circle radius.
-                if (i == 0)
-                    smallDistNerf = Math.Min(1.0, jumpDistance / flashlight_radius);
-
-                // We also want to nerf stacks so that only the first object of the stack is accounted for.
+                // Nerf stacks so that only the first object of the stack is accounted for.
                 double stackNerf = Math.Min(1.0, (currentObj.LazyJumpDistance / scalingFactor) / 25.0);
 
                 // Bonus based on how visible the object is.
@@ -82,7 +77,9 @@ namespace osu.Game.Rulesets.Osu.Difficulty.Evaluators
                 lastObj = currentObj;
             }
 
-            flashlightDifficulty = DiffUtils.Pow(smallDistNerf * flashlightDifficulty, 2);
+            flashlightDifficulty *= calculateCurrentJumpNerf(osuCurrent, scalingFactor);
+
+            flashlightDifficulty = DiffUtils.Pow(flashlightDifficulty, 2);
 
             flashlightDifficulty *= calculateRepeatedAngleNerf(angleRepeatCount);
 
@@ -93,6 +90,13 @@ namespace osu.Game.Rulesets.Osu.Difficulty.Evaluators
                 flashlightDifficulty += calculateSliderBonus(osuCurrent, slider, scalingFactor);
 
             return flashlightDifficulty;
+        }
+
+        private static double calculateCurrentJumpNerf(OsuDifficultyHitObject osuCurrent, double scalingFactor)
+        {
+            // Nerf jumps that are easily seen within the Flashlight radius or are very slow.
+            return Math.Min(1.0, osuCurrent.JumpDistance / scalingFactor / flashlight_radius) *
+                   Math.Min(1.0, 2.2 * osuCurrent.JumpDistance / scalingFactor / osuCurrent.AdjustedDeltaTime);
         }
 
         private static double calculateRepeatedAngleNerf(double angleRepeatCount)
