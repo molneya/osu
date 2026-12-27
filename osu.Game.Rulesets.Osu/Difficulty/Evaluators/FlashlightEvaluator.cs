@@ -59,7 +59,7 @@ namespace osu.Game.Rulesets.Osu.Difficulty.Evaluators
                 double jumpDistance = (osuHitObject.StackedPosition - currentHitObject.StackedEndPosition).Length;
 
                 // Nerf stacks so that only the first object of the stack is accounted for.
-                double stackNerf = Math.Min(1.0, (currentObj.LazyJumpDistance / scalingFactor) / 25.0);
+                double stackNerf = Math.Min(1.0, currentObj.LazyJumpDistance / scalingFactor / 25.0);
 
                 // Bonus based on how visible the object is.
                 double opacityBonus = 1.0 + max_opacity_bonus * (1.0 - osuCurrent.OpacityAt(currentHitObject.StartTime, hiddenWithoutSettings));
@@ -94,11 +94,11 @@ namespace osu.Game.Rulesets.Osu.Difficulty.Evaluators
 
         private static double calculateCurrentJumpNerf(OsuDifficultyHitObject osuCurrent, double scalingFactor)
         {
-            double smallJumpNerf = Math.Min(1.0, osuCurrent.JumpDistance / scalingFactor / flashlight_radius);
+            double smallJumpNerf = DiffUtils.Logistic(osuCurrent.JumpDistance / scalingFactor / flashlight_radius, 0.7, 8);
             double slowJumpNerf = Math.Min(1.0, 2.2 * osuCurrent.JumpDistance / scalingFactor / osuCurrent.AdjustedDeltaTime);
 
             // Nerf jumps that are easily seen within the Flashlight radius or are very slow.
-            return DiffUtils.Pow(smallJumpNerf, 2) * DiffUtils.Pow(slowJumpNerf, 0.5);
+            return smallJumpNerf * DiffUtils.Pow(slowJumpNerf, 0.5);
         }
 
         private static double calculateRepeatedAngleNerf(double angleRepeatCount)
