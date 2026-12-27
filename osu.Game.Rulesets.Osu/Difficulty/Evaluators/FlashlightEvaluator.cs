@@ -94,9 +94,11 @@ namespace osu.Game.Rulesets.Osu.Difficulty.Evaluators
 
         private static double calculateCurrentJumpNerf(OsuDifficultyHitObject osuCurrent, double scalingFactor)
         {
+            double smallJumpNerf = Math.Min(1.0, osuCurrent.JumpDistance / scalingFactor / flashlight_radius);
+            double slowJumpNerf = Math.Min(1.0, 2.2 * osuCurrent.JumpDistance / scalingFactor / osuCurrent.AdjustedDeltaTime);
+
             // Nerf jumps that are easily seen within the Flashlight radius or are very slow.
-            return Math.Min(1.0, osuCurrent.JumpDistance / scalingFactor / flashlight_radius) *
-                   Math.Min(1.0, 2.2 * osuCurrent.JumpDistance / scalingFactor / osuCurrent.AdjustedDeltaTime);
+            return DiffUtils.Pow(smallJumpNerf, 2) * DiffUtils.Pow(slowJumpNerf, 0.5);
         }
 
         private static double calculateRepeatedAngleNerf(double angleRepeatCount)
@@ -109,7 +111,7 @@ namespace osu.Game.Rulesets.Osu.Difficulty.Evaluators
 
         private static double calculateSliderBonus(OsuDifficultyHitObject osuCurrent, Slider slider, double scalingFactor)
         {
-            const double slider_multiplier = 2.5;
+            const double slider_multiplier = 1.9;
             const double repeat_nerf = 0.1;
 
             // Invert the scaling factor to determine the true travel distance independent of circle size.
